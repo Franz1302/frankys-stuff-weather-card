@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.3.1 – 13.12.2026
+
+- Fixes #1: The English card uses decimal points and translated daily-range labels; German formatting is unchanged.
+- Includes the custom-repository manifest in the release tree.
+- Tested English, German and automatic language selection with 12 rendered-output tests.
+
 ## v0.3.0 – Release – 10.10.2026
 
 - Standalone-Lovelace-Karte als `custom:frankys-stuff-weather-card` mit grafischem Editor.

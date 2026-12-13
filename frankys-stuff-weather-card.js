@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-/* Frankys_Stuff Weather Card v0.3.0 — standalone build, no external JS dependencies. */
+/* Frankys_Stuff Weather Card v0.3.1 — standalone build, no external JS dependencies. */
 /* License: JavaScript code under MIT (LICENSE); embedded WebP artwork under CC BY-NC 4.0 (ARTWORK_LICENSE.md). */
 function copy() { var o = {}; for (var a=0;a<arguments.length;a++) { var s=arguments[a]||{}; Object.keys(s).forEach(function(k){o[k]=s[k];}); } return o; }
 function num(v) { if(v==null || (typeof v!=='string' && typeof v!=='number') || (typeof v==='string' && !v.trim()))return null; var n=Number(v);return isFinite(n)?n:null; }
@@ -402,7 +402,7 @@ class BaseCard extends HTMLElement {
 }
 
 function register(Card,name,description){
-  if(!window.customElements||!HTMLElement.prototype.attachShadow){console.error('Frankys_Stuff Weather Card v0.3.0 benötigt Custom Elements v1 und Shadow DOM.');return;}
+  if(!window.customElements||!HTMLElement.prototype.attachShadow){console.error('Frankys_Stuff Weather Card v0.3.1 benötigt Custom Elements v1 und Shadow DOM.');return;}
   if(!customElements.get(TAG))customElements.define(TAG,Card);
   if(!customElements.get(TAG+'-editor'))customElements.define(TAG+'-editor',StableEditor);
   window.customCards=window.customCards||[];
@@ -418,6 +418,6 @@ class FrankysStuffWeatherCard extends BaseCard {
   constructor(){super(false);}
   getCardSize(){var c=this._config,h=Math.max(c.height||0,c.min_height||0);return h?Math.ceil(h/50):c.size==='compact'?4:c.size==='large'?7:5;}
 }
-register(FrankysStuffWeatherCard,'Frankys_Stuff Weather Card','Eigenständige Wetterkarte mit visuellem Editor und 7-Tage-Vorhersage · v0.3.0');
+register(FrankysStuffWeatherCard,'Frankys_Stuff Weather Card','Eigenständige Wetterkarte mit visuellem Editor und 7-Tage-Vorhersage · v0.3.1');
 
 })();
