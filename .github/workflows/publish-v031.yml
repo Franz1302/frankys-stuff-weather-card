@@ -1,0 +1,117 @@
+name: Publish Weather Card v0.3.1
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-v031.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-weather-v0.3.1
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.repository == 'Franz1302/frankys-stuff-weather-card' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      RELEASE_TAG: v0.3.1
+      RELEASE_SHA: 67a5dbf351d0725d8d0aa0d801f95d943e687547
+      RELEASE_TREE: 6c6dfb1a7709a996540cc5c9afba11240d689db4
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Check out the reviewed release commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: 67a5dbf351d0725d8d0aa0d801f95d943e687547
+          persist-credentials: false
+
+      - name: Verify the reviewed source and installation files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$RELEASE_SHA"
+          test "$(git rev-parse HEAD^{tree})" = "$RELEASE_TREE"
+          node --check frankys-stuff-weather-card.js
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          manifest = json.loads(Path('hacs.json').read_text())
+          assert manifest['filename'] == 'frankys-stuff-weather-card.js'
+          assert manifest['content_in_root'] is True
+          for name in ('frankys-stuff-weather-card.js', 'README.md', 'CHANGELOG.md', 'LICENSE', 'LICENSE_SCOPE.md', 'ARTWORK_LICENSE.md', 'THIRD_PARTY_NOTICES.md'):
+              assert Path(name).is_file() and Path(name).stat().st_size > 0, name
+          source = Path('frankys-stuff-weather-card.js').read_text()
+          assert 'Weather Card v0.3.1' in source
+          assert 'v0.3.1' in Path('CHANGELOG.md').read_text()
+          print('Reviewed source, JavaScript syntax, manifest and required release files verified.')
+          PY
+
+      - name: Build the release archive and notes
+        shell: bash
+        run: |
+          set -euo pipefail
+          git archive --format=zip --output "$RUNNER_TEMP/Frankys_Stuff_Weather_Card_v0.3.1_Release.zip" "$RELEASE_SHA"
+          cat > "$RUNNER_TEMP/weather-v031-release-notes.md" <<'RELEASE_NOTES'
+          ## Deutsch
+          
+          Dieses Update behebt die englische Darstellung aus #1:
+          - Dezimalpunkte bei englischer Sprache für Temperatur, gefühlte Temperatur, Niederschlag, Wind, Böen und Tagesbereich.
+          - Englische Beschriftungen für Tagesbereiche, Bereiche ohne Datum und die heutige Stundenprognose.
+          - Deutsche Zahlenformate bleiben erhalten; die automatische Sprachwahl wird weiterhin berücksichtigt.
+          - Das Manifest für die Installation als benutzerdefiniertes Repository ist im Release enthalten.
+          
+          ### Aktualisierung
+          Aktualisiere die Karte über dein benutzerdefiniertes Repository oder ersetze die JavaScript-Datei aus dem Quellcode-ZIP. Bei manueller Installation lautet die Ressource `/local/frankys-stuff-weather-card.js?v=0.3.1`. Lade anschließend das Dashboard neu. Die vorhandene Konfiguration kann weiterverwendet werden.
+          
+          ## English
+          
+          Fixes the English presentation reported in #1:
+          - Decimal points for English temperatures, apparent temperature, precipitation, wind, gusts and daily ranges.
+          - Translated daily-range, undated-range and hourly-forecast labels.
+          - German formatting is preserved, including automatic language selection.
+          - Includes the custom-repository installation manifest.
+          
+          Update the existing card or replace the JavaScript file from the source-code ZIP. For a manual installation, use `/local/frankys-stuff-weather-card.js?v=0.3.1` and reload the dashboard. Existing configuration remains compatible.
+          
+          ### Validation
+          Independent code review and 18 rendered-output checks passed, covering English, unchanged German output, automatic language selection, missing values and daily/seven-day views. This release review used synthetic data; no live Home Assistant test was performed.
+          
+          Code: MIT. Embedded artwork: CC BY-NC 4.0. See the repository license files.
+          
+          **Full changelog:** https://github.com/Franz1302/frankys-stuff-weather-card/compare/v0.3.0...v0.3.1
+          RELEASE_NOTES
+
+      - name: Publish the reviewed release once
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Create the tag atomically, or require an existing lightweight tag to match.
+          if ! gh api --method POST "repos/$GH_REPO/git/refs" \
+            -f "ref=refs/tags/$RELEASE_TAG" -f "sha=$RELEASE_SHA" >/dev/null 2>&1; then
+            existing_sha=$(gh api "repos/$GH_REPO/git/ref/tags/$RELEASE_TAG" --jq '.object.sha')
+            if [ "$existing_sha" != "$RELEASE_SHA" ]; then
+              echo 'Existing release tag does not match the reviewed commit; stopping.' >&2
+              exit 1
+            fi
+          fi
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo 'Release v0.3.1 already exists; leaving it unchanged.'
+            exit 0
+          fi
+          gh release create "$RELEASE_TAG" \
+            "$RUNNER_TEMP/Frankys_Stuff_Weather_Card_v0.3.1_Release.zip" \
+            frankys-stuff-weather-card.js \
+            --verify-tag \
+            --title 'Frankys_Stuff Weather Card v0.3.1' \
+            --notes-file "$RUNNER_TEMP/weather-v031-release-notes.md" \
+            --latest
