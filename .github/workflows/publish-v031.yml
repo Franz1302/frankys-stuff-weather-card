@@ -95,6 +95,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # Create the tag atomically, or require an existing lightweight tag to match.
+          if ! gh api --method POST "repos/$GH_REPO/git/refs" \
+            -f "ref=refs/tags/$RELEASE_TAG" -f "sha=$RELEASE_SHA" >/dev/null 2>&1; then
+            existing_sha=$(gh api "repos/$GH_REPO/git/ref/tags/$RELEASE_TAG" --jq '.object.sha')
+            if [ "$existing_sha" != "$RELEASE_SHA" ]; then
+              echo 'Existing release tag does not match the reviewed commit; stopping.' >&2
+              exit 1
+            fi
+          fi
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             echo 'Release v0.3.1 already exists; leaving it unchanged.'
             exit 0
@@ -102,7 +111,7 @@ jobs:
           gh release create "$RELEASE_TAG" \
             "$RUNNER_TEMP/Frankys_Stuff_Weather_Card_v0.3.1_Release.zip" \
             frankys-stuff-weather-card.js \
-            --target "$RELEASE_SHA" \
+            --verify-tag \
             --title 'Frankys_Stuff Weather Card v0.3.1' \
             --notes-file "$RUNNER_TEMP/weather-v031-release-notes.md" \
             --latest
