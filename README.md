@@ -1,4 +1,4 @@
-# Frankys_Stuff Weather Card – v0.3.0
+# Frankys_Stuff Weather Card – v0.3.1
 
 <p align="center">
   <a href="https://ko-fi.com/Frankys_Stuff">
@@ -24,7 +24,7 @@ Die Installationsanleitung findest du weiter unten.
 
 Eigenständige Home-Assistant-Lovelace-Wetterkarte im dunklen HUD-/Glasdesign mit **Tagesansicht**, **7-Tage-Vorschau**, **WebP-Wetterhintergründen** und **visuellem Karteneditor**.
 
-**Release-Status:** v0.3.0 – Veröffentlichungspaket. Die Installation wurde
+**Release-Status:** v0.3.1 korrigiert das englische Zahlenformat und die Beschriftung der Tagesbereiche. Die Installation der vorherigen Version wurde
 vom Herausgeber in Home Assistant erfolgreich getestet. Die acht integrierten
 WebP-Bilder wurden nach seiner Erklärung mit ChatGPT erstellt und sind
 für nichtkommerzielle Nutzung unter CC BY-NC 4.0 freigegeben; der JavaScript-Code
@@ -54,7 +54,7 @@ steht unter MIT. Siehe `LICENSE`, `LICENSE_SCOPE.md`, `ARTWORK_LICENSE.md` und `
 2. Im Home-Assistant-Dashboard unter **Ressourcen** eine Ressource des Typs **JavaScript-Modul** hinzufügen:
 
    ```text
-   /local/frankys-stuff-weather-card.js?v=0.3.0
+   /local/frankys-stuff-weather-card.js?v=0.3.1
    ```
 
 3. Dashboard neu laden; nach Versionswechsel ggf. Browsercache umgehen.
@@ -139,4 +139,4 @@ size: large
 
 Weitere Hinweise unter `THIRD_PARTY_NOTICES.md`, `QA_REPORT.md` und `RELEASE_STATUS.md`.
 
-**Veröffentlichungsstand:** GitHub-Release **v0.3.0** ist bereits veröffentlicht, und `hacs.json` liegt im Hauptzweig. Die MIT-Lizenz gilt für den Code; die eingebetteten Motive unterliegen zusätzlich `ARTWORK_LICENSE.md` (CC BY-NC 4.0).
+**Veröffentlichungsstand:** Das Paket für **v0.3.1** enthält `hacs.json` und die JavaScript-Datei im Hauptverzeichnis. Die MIT-Lizenz gilt für den Code; die eingebetteten Motive unterliegen zusätzlich `ARTWORK_LICENSE.md` (CC BY-NC 4.0).

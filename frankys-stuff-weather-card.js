@@ -1,22 +1,22 @@
 (function () {
 'use strict';
-/* Frankys_Stuff Weather Card v0.3.0 — standalone build, no external JS dependencies. */
+/* Frankys_Stuff Weather Card v0.3.1 — standalone build, no external JS dependencies. */
 /* License: JavaScript code under MIT (LICENSE); embedded WebP artwork under CC BY-NC 4.0 (ARTWORK_LICENSE.md). */
 function copy() { var o = {}; for (var a=0;a<arguments.length;a++) { var s=arguments[a]||{}; Object.keys(s).forEach(function(k){o[k]=s[k];}); } return o; }
 function num(v) { if(v==null || (typeof v!=='string' && typeof v!=='number') || (typeof v==='string' && !v.trim()))return null; var n=Number(v);return isFinite(n)?n:null; }
 function esc(v) { return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
-function fmt(v,d) { var n=num(v);return n===null?'–':n.toFixed(d==null?1:d).replace('.',','); }
+function fmt(v,d,language) { var n=num(v);if(n===null)return '–';var fixed=n.toFixed(d==null?1:d);return language==='de'?fixed.replace('.',','):fixed; }
 function available(s) { return !!s && s.state!=null && s.state!=='' && s.state!=='unavailable' && s.state!=='unknown'; }
 function attrs(s) { return s&&s.attributes||{}; }
 function unit(s) { return attrs(s).unit_of_measurement||''; }
 function domain(id) { return String(id||'').split('.')[0]; }
 function feature(s,f) { return ((num(attrs(s).supported_features)||0)&f)!==0; }
 function stateLabel(s) { if(!s)return 'Nicht gefunden';if(!available(s))return s.state==='unavailable'?'Nicht verfügbar':'Unbekannt';return String(s.state); }
-function measure(v,u,d) { return fmt(v,d)+(num(v)!==null&&u?' '+esc(u):''); }
+function measure(v,u,d,language) { return fmt(v,d,language)+(num(v)!==null&&u?' '+esc(u):''); }
 function safeImage(v) { return typeof v==='string' && (/^\/(?!\/)/.test(v)||/^https:\/\//i.test(v)) ? v : ''; }
 var I18N={
- de:{weather:'WETTER',feels:'GEFÜHLT',humidity:'💧',rain:'REGEN',wind:'WIND',gust:'BÖEN',local:'AUSSENTEMPERATUR · LOKAL',service:'WETTERDIENST',home:'STANDORT HOME',data:'Datenstand',noData:'Keine Wetterdaten',clearNight:'Klare Nacht',sunny:'Sonnig',mostlySunny:'Überwiegend sonnig',clear:'Klar',partly:'Teilweise bewölkt',cloudy:'Bewölkt',fog:'Nebel',drizzle:'Nieselregen',freezingDrizzle:'Gefrierender Nieselregen',rainy:'Regen',freezingRain:'Gefrierender Regen',showers:'Regenschauer',snow:'Schnee',storm:'Gewitter',stormHail:'Gewitter mit Hagel',windy:'Windig',windyCloudy:'Windig / bewölkt',exceptional:'Außergewöhnliches Wetter'},
- en:{weather:'WEATHER',feels:'FEELS LIKE',humidity:'💧',rain:'RAIN',wind:'WIND NOW',gust:'GUSTS NOW',local:'LOCAL OUTDOOR TEMP',service:'WEATHER SERVICE',home:'HOME LOCATION',data:'Updated',noData:'No weather data',clearNight:'Clear night',sunny:'Sunny',mostlySunny:'Mostly sunny',clear:'Clear',partly:'Partly cloudy',cloudy:'Cloudy',fog:'Fog',drizzle:'Drizzle',freezingDrizzle:'Freezing drizzle',rainy:'Rain',freezingRain:'Freezing rain',showers:'Rain showers',snow:'Snow',storm:'Thunderstorm',stormHail:'Storm with hail',windy:'Windy',windyCloudy:'Windy / cloudy',exceptional:'Exceptional weather'}
+ de:{weather:'WETTER',dailyRange:'TAGESBEREICH',undatedRange:'TAGESBEREICH (OHNE DATUM)',todayForecastRange:'VORHERSAGE HEUTE (VERFÜGBARER ZEITRAUM)',feels:'GEFÜHLT',humidity:'💧',rain:'REGEN',wind:'WIND',gust:'BÖEN',local:'AUSSENTEMPERATUR · LOKAL',service:'WETTERDIENST',home:'STANDORT HOME',data:'Datenstand',noData:'Keine Wetterdaten',clearNight:'Klare Nacht',sunny:'Sonnig',mostlySunny:'Überwiegend sonnig',clear:'Klar',partly:'Teilweise bewölkt',cloudy:'Bewölkt',fog:'Nebel',drizzle:'Nieselregen',freezingDrizzle:'Gefrierender Nieselregen',rainy:'Regen',freezingRain:'Gefrierender Regen',showers:'Regenschauer',snow:'Schnee',storm:'Gewitter',stormHail:'Gewitter mit Hagel',windy:'Windig',windyCloudy:'Windig / bewölkt',exceptional:'Außergewöhnliches Wetter'},
+ en:{weather:'WEATHER',dailyRange:'DAILY RANGE',undatedRange:'DAILY RANGE (NO DATE)',todayForecastRange:'TODAY’S FORECAST (AVAILABLE PERIOD)',feels:'FEELS LIKE',humidity:'💧',rain:'RAIN',wind:'WIND NOW',gust:'GUSTS NOW',local:'LOCAL OUTDOOR TEMP',service:'WEATHER SERVICE',home:'HOME LOCATION',data:'Updated',noData:'No weather data',clearNight:'Clear night',sunny:'Sunny',mostlySunny:'Mostly sunny',clear:'Clear',partly:'Partly cloudy',cloudy:'Cloudy',fog:'Fog',drizzle:'Drizzle',freezingDrizzle:'Freezing drizzle',rainy:'Rain',freezingRain:'Freezing rain',showers:'Rain showers',snow:'Snow',storm:'Thunderstorm',stormHail:'Storm with hail',windy:'Windy',windyCloudy:'Windy / cloudy',exceptional:'Exceptional weather'}
 };
 function langOf(owner){var raw=String(owner&&owner._config&&owner._config.language||'auto').toLowerCase();if(raw==='auto')raw=String(owner&&owner._hass&&owner._hass.locale&&owner._hass.locale.language||owner&&owner._hass&&owner._hass.language||'en').toLowerCase();raw=raw.split('-')[0].split('_')[0];return I18N[raw]?raw:'en';}
 function tx(owner,key){var d=I18N[langOf(owner)]||I18N.en;return d[key]||I18N.en[key]||key;}
@@ -110,7 +110,7 @@ class WeatherEngine {
   data(){
     var c=this.cfg(),s=this.owner._state(c.entity),a=attrs(s),native=domain(c.entity)==='weather',o=c.entity?(available(s)?a:null):this.remote;
     var sun=this.owner._state(c.sun),night=available(sun)&&sun.state==='below_horizon'?true:available(sun)&&sun.state==='above_horizon'?false:null;
-    var d={actual:null,humidity:null,feels:null,low:null,high:null,rain:null,wind:null,gust:null,tempUnit:'',feelsUnit:'',rangeUnit:'',windUnit:'',gustUnit:'',rainUnit:'',humidityUnit:'%',rangeLabel:'TAGESBEREICH',status:'',kind:'unknown',text:tx(this.owner,'noData'),stamp:'',source:c.label};
+    var d={actual:null,humidity:null,feels:null,low:null,high:null,rain:null,wind:null,gust:null,tempUnit:'',feelsUnit:'',rangeUnit:'',windUnit:'',gustUnit:'',rainUnit:'',humidityUnit:'%',rangeLabel:tx(this.owner,'dailyRange'),status:'',kind:'unknown',text:tx(this.owner,'noData'),stamp:'',source:c.label};
     if(c.entity&&!available(s))d.status=stateLabel(s);
     else if(native){
       var units=this.owner._hass.config&&this.owner._hass.config.unit_system||{};
@@ -120,7 +120,7 @@ class WeatherEngine {
       if(this.forecast){var today=this.today(),tz=this.timezone(),items=this.forecast.items.filter(function(v){return v&&typeof v.datetime==='string'&&dayKey(v.datetime,tz)===today;});
         if(items.length){var lows=[],highs=[],rains=[];items.forEach(function(v){var lo=num(v.templow),hi=num(v.temperature),r=num(v.precipitation);if(lo!==null)lows.push(lo);else if(hi!==null&&this.forecast.type!=='daily')lows.push(hi);if(hi!==null)highs.push(hi);if(r!==null)rains.push(r);},this);
           d.low=lows.length?Math.min.apply(null,lows):null;d.high=highs.length?Math.max.apply(null,highs):null;d.rain=rains.length===items.length?rains.reduce(function(x,y){return x+y;},0):null;
-          if(this.forecast.type!=='daily')d.rangeLabel='VORHERSAGE HEUTE (VERFÜGBARER ZEITRAUM)';
+          if(this.forecast.type!=='daily')d.rangeLabel=tx(this.owner,'todayForecastRange');
         }
       }
       d.status=this.forecastError||(!feature(s,1)&&!feature(s,2)&&!feature(s,4)?'Keine Vorhersagefunktion – aktuelle Werte.':this.pending?'Vorhersage wird geladen …':!this.forecast?'Vorhersage wird erwartet …':'');
@@ -128,7 +128,7 @@ class WeatherEngine {
     }else if(o&&validMeteo(o)){
       var cur=o.current||{},day=o.daily||{},cu=o.current_units||{},du=o.daily_units||{},todayKey=this.today(o),idx=Array.isArray(day.time)?day.time.indexOf(todayKey):0;
       // Legacy current/daily sensors may omit daily.time. Their values are shown with an explicit undated label.
-      if(!Array.isArray(day.time)&&Object.keys(day).length)d.rangeLabel='TAGESBEREICH (OHNE DATUM)';
+      if(!Array.isArray(day.time)&&Object.keys(day).length)d.rangeLabel=tx(this.owner,'undatedRange');
       function daily(k){return idx>=0&&Array.isArray(day[k])?num(day[k][idx]):null;}
       if(night===null&&num(cur.is_day)!==null&&(Number(cur.is_day)===0||Number(cur.is_day)===1))night=Number(cur.is_day)===0;
       var code=num(cur.weather_code),co=condition(code===null?daily('weather_code'):code,night,this.owner);d.kind=co.kind;d.text=co.text;
@@ -166,6 +166,7 @@ function forecastIcon(kind){
   return m[kind]||m.unknown;
 }
 function forecast7HTML(owner,d,c){
+  var language=langOf(owner);
   var rows=[],tz=owner._weather.timezone(),today=dayKey(Date.now(),tz),locale=langOf(owner)==='de'?'de-AT':'en-GB';
   var source=owner._state(c.entity),a=attrs(source),native=domain(c.entity)==='weather';
   if(native&&owner._weather.forecast&&Array.isArray(owner._weather.forecast.items)){
@@ -218,25 +219,26 @@ function forecast7HTML(owner,d,c){
   rows.forEach(function(x){
     var ok=x.lo!==null&&x.hi!==null&&x.hi>=x.lo,left=ok?pos(x.lo):0,right=ok?pos(x.hi):0,width=ok?Math.max(1.5,right-left):0;
     var mark=x.key===today&&marker!==null&&ok?'<span class="forecast-marker" style="left:'+pos(marker)+'%"></span>':'';
-    html+='<div class="forecast-row"><div class="forecast-day">'+esc(dayName(x.key))+'</div><div class="forecast-icon"><ha-icon icon="'+forecastIcon(x.kind)+'"></ha-icon></div><div class="forecast-low">'+measure(x.lo,unit,0)+'</div><div class="forecast-track">'+(ok?'<span class="forecast-range" style="left:'+left+'%;width:'+width+'%"></span>':'')+mark+'</div><div class="forecast-high">'+measure(x.hi,unit,0)+'</div></div>';
+    html+='<div class="forecast-row"><div class="forecast-day">'+esc(dayName(x.key))+'</div><div class="forecast-icon"><ha-icon icon="'+forecastIcon(x.kind)+'"></ha-icon></div><div class="forecast-low">'+measure(x.lo,unit,0,language)+'</div><div class="forecast-track">'+(ok?'<span class="forecast-range" style="left:'+left+'%;width:'+width+'%"></span>':'')+mark+'</div><div class="forecast-high">'+measure(x.hi,unit,0,language)+'</div></div>';
   });
   html+='<div class="forecast-footer">'+(langOf(owner)==='de'?'7 TAGE VORSCHAU':'7 DAY FORECAST')+'</div></div>';
   return html;
 }
 function weatherHTML(owner){
+  var language=langOf(owner);
   var d=owner._weather.data(),c=owner._weather.cfg(),marker=tempConvert(d.actual,d.tempUnit,d.rangeUnit),range=d.low!==null&&d.high!==null&&d.high>=d.low,pct=range&&marker!==null?(d.high===d.low?50:Math.max(0,Math.min(100,(marker-d.low)/(d.high-d.low)*100))):null;
-  var stats=[[tx(owner,'feels'),measure(d.feels,d.feelsUnit)],[tx(owner,'humidity'),measure(d.humidity,d.humidityUnit,0)],[tx(owner,'rain'),measure(d.rain,d.rainUnit)],[tx(owner,'wind'),measure(d.wind,d.windUnit)],[tx(owner,'gust'),measure(d.gust,d.gustUnit)]];
+  var stats=[[tx(owner,'feels'),measure(d.feels,d.feelsUnit,null,language)],[tx(owner,'humidity'),measure(d.humidity,d.humidityUnit,0,language)],[tx(owner,'rain'),measure(d.rain,d.rainUnit,null,language)],[tx(owner,'wind'),measure(d.wind,d.windUnit,null,language)],[tx(owner,'gust'),measure(d.gust,d.gustUnit,null,language)]];
   var picture=weatherImage(owner,d.kind);
   var lower='';
   if(owner._forecastMode){
     lower=forecast7HTML(owner,d,c)+(d.status?'<div class="notice" role="status">'+esc(d.status)+'</div>':'')+(!c.entity||domain(c.entity)==='sensor'?'<div class="attribution">Open-Meteo · <a href="https://open-meteo.com/en/licence" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></div>':'');
   }else{
-    lower=(range?'<div class="range"><div class="eyebrow">'+esc(d.rangeLabel)+'</div><div class="range-labels"><span>'+measure(d.low,d.rangeUnit)+'</span><span>'+measure(d.high,d.rangeUnit)+'</span></div><div class="rangebar">'+(pct!==null?'<span class="marker" style="left:'+pct+'%"></span>':'')+'</div></div>':'')+
+    lower=(range?'<div class="range"><div class="eyebrow">'+esc(d.rangeLabel)+'</div><div class="range-labels"><span>'+measure(d.low,d.rangeUnit,null,language)+'</span><span>'+measure(d.high,d.rangeUnit,null,language)+'</span></div><div class="rangebar">'+(pct!==null?'<span class="marker" style="left:'+pct+'%"></span>':'')+'</div></div>':'')+
       '<div class="weather-stats">'+stats.map(function(v){return '<div class="metric"><div class="eyebrow">'+v[0]+'</div><strong>'+v[1]+'</strong></div>';}).join('')+'</div>'+
       (d.status?'<div class="notice" role="status">'+esc(d.status)+'</div>':'')+
       ((d.stamp||!c.entity||domain(c.entity)==='sensor')?'<div class="weather-footer">'+(d.stamp?'<span class="stamp">'+tx(owner,'data')+': '+esc(d.stamp)+'</span>':'')+(!c.entity||domain(c.entity)==='sensor'?'<span class="attribution">Open-Meteo · <a href="https://open-meteo.com/en/licence" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></span>':'')+'</div>':'');
   }
-  return '<section class="weather '+d.kind+' size-'+owner._config.size+'" aria-label="'+tx(owner,'weather')+'">'+(picture.src?'<img class="weather-background" src="'+esc(picture.src)+'" data-image-key="'+esc(picture.key)+'" alt="" aria-hidden="true">':'')+'<div class="weather-content"><div class="weather-main"><div><div class="eyebrow">'+esc(c.label||tx(owner,'weather'))+'</div><h2>'+esc(d.text)+'</h2><div class="weather-temp">'+measure(d.actual,d.tempUnit)+'</div><small>'+esc(c.temperature?(attrs(owner._state(c.temperature)).friendly_name||c.temperature):c.entity?tx(owner,'service'):tx(owner,'home'))+'</small></div></div>'+lower+'</div></section>';
+  return '<section class="weather '+d.kind+' size-'+owner._config.size+'" aria-label="'+tx(owner,'weather')+'">'+(picture.src?'<img class="weather-background" src="'+esc(picture.src)+'" data-image-key="'+esc(picture.key)+'" alt="" aria-hidden="true">':'')+'<div class="weather-content"><div class="weather-main"><div><div class="eyebrow">'+esc(c.label||tx(owner,'weather'))+'</div><h2>'+esc(d.text)+'</h2><div class="weather-temp">'+measure(d.actual,d.tempUnit,null,language)+'</div><small>'+esc(c.temperature?(attrs(owner._state(c.temperature)).friendly_name||c.temperature):c.entity?tx(owner,'service'):tx(owner,'home'))+'</small></div></div>'+lower+'</div></section>';
 }
 
 var SIZE_CSS='.weather{position:relative;isolation:isolate;flex:1;min-width:0;min-height:0;overflow:hidden}.weather-background{position:absolute;left:-6%;top:-9%;width:112%;height:118%;object-fit:fill;transform:scaleX(-1);z-index:0;pointer-events:none}.weather:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,10,20,.30) 0%,rgba(0,12,22,.12) 32%,rgba(0,15,27,.12) 48%,rgba(0,12,22,.20) 100%);z-index:1;pointer-events:none}.weather-content{position:relative;z-index:2;text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 8px rgba(0,0,0,.55)}.shell[style] .weather{display:flex;flex-direction:column}.shell[style] .weather-content{flex:1;display:flex;flex-direction:column}.weather-main{flex:0 0 auto}.size-compact .weather-main{padding:7px 12px}.size-compact .weather-temp{font-size:48px}.size-compact .metric{padding:5px 4px}.size-compact .range{padding:4px 12px 7px}.size-large .weather-main{padding:14px 20px}.size-large .weather-temp{font-size:68px}.size-large .metric{padding:10px 8px}.size-large .range{padding:8px 20px 14px}';
@@ -400,7 +402,7 @@ class BaseCard extends HTMLElement {
 }
 
 function register(Card,name,description){
-  if(!window.customElements||!HTMLElement.prototype.attachShadow){console.error('Frankys_Stuff Weather Card v0.3.0 benötigt Custom Elements v1 und Shadow DOM.');return;}
+  if(!window.customElements||!HTMLElement.prototype.attachShadow){console.error('Frankys_Stuff Weather Card v0.3.1 benötigt Custom Elements v1 und Shadow DOM.');return;}
   if(!customElements.get(TAG))customElements.define(TAG,Card);
   if(!customElements.get(TAG+'-editor'))customElements.define(TAG+'-editor',StableEditor);
   window.customCards=window.customCards||[];
@@ -416,6 +418,6 @@ class FrankysStuffWeatherCard extends BaseCard {
   constructor(){super(false);}
   getCardSize(){var c=this._config,h=Math.max(c.height||0,c.min_height||0);return h?Math.ceil(h/50):c.size==='compact'?4:c.size==='large'?7:5;}
 }
-register(FrankysStuffWeatherCard,'Frankys_Stuff Weather Card','Eigenständige Wetterkarte mit visuellem Editor und 7-Tage-Vorhersage · v0.3.0');
+register(FrankysStuffWeatherCard,'Frankys_Stuff Weather Card','Eigenständige Wetterkarte mit visuellem Editor und 7-Tage-Vorhersage · v0.3.1');
 
 })();
